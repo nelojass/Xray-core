@@ -97,3 +97,17 @@ func BenchmarkCertificateIssuing(b *testing.B) {
 		tlsConfig.Certificates = tlsConfig.Certificates[:lenCerts]
 	}
 }
+
+func TestStaticCertificateLookup(t *testing.T) {
+	ct, _ := cert.MustGenerate(nil, cert.CommonName("localhost"))
+	config := &Config{Certificate: []*Certificate{ParseCertificate(ct)}}
+	tlsConfig := config.GetTLSConfig()
+	// Read immediately after construction to exercise the first handshake under -race.
+	keyPair, err := tlsConfig.GetCertificate(&gotls.ClientHelloInfo{ServerName: "localhost"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if keyPair.Leaf.Subject.CommonName != "localhost" {
+		t.Fatal("unexpected certificate")
+	}
+}

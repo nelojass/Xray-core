@@ -95,10 +95,11 @@ func (c *Config) BuildCertificates() []*tls.Certificate {
 }
 
 func setupOcspTicker(entry *Certificate, callback func(isReloaded, isOcspstapling bool)) {
+	canReload := entry.CertificatePath != "" && entry.KeyPath != ""
+	if entry.OneTimeLoading || (!canReload && entry.OcspStapling == 0) {
+		return
+	}
 	go func() {
-		if entry.OneTimeLoading {
-			return
-		}
 		var isOcspstapling bool
 		hotReloadCertInterval := uint64(3600)
 		if entry.OcspStapling != 0 {
@@ -108,7 +109,7 @@ func setupOcspTicker(entry *Certificate, callback func(isReloaded, isOcspstaplin
 		t := time.NewTicker(time.Duration(hotReloadCertInterval) * time.Second)
 		for {
 			var isReloaded bool
-			if entry.CertificatePath != "" && entry.KeyPath != "" {
+			if canReload {
 				newCert, err := filesystem.ReadCert(entry.CertificatePath)
 				if err != nil {
 					errors.LogErrorInner(context.Background(), err, "failed to parse certificate")
