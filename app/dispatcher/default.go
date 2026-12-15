@@ -221,13 +221,13 @@ func WrapLink(ctx context.Context, policyManager policy.Manager, statsManager st
 					Counter: c,
 					Writer:  link.Writer,
 				}
-				//todo: add vless up link traffic counter.
-				clientId := session.ClientIdFromContext(ctx)
-				if clientId > 0 {
-					localName := "user>>>" + strconv.FormatUint(clientId, 10) + ">>>traffic>>>uplink"
-					if c, _ := stats.GetOrRegisterCounter(statsManager, localName); c != nil {
-						link.Reader.(*buf.TimeoutWrapperReader).Counter = c
-					}
+			}
+			// Attribute VLESS uplink traffic to the client when its ID is known.
+			clientId := session.ClientIdFromContext(ctx)
+			if clientId > 0 {
+				localName := "user>>>" + strconv.FormatUint(clientId, 10) + ">>>traffic>>>uplink"
+				if c, _ := stats.GetOrRegisterCounter(statsManager, localName); c != nil {
+					link.Reader.(*buf.TimeoutWrapperReader).Counter = c
 				}
 			}
 		}

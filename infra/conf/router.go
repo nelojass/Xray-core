@@ -106,7 +106,7 @@ func (c *RouterConfig) Build() (*router.Config, error) {
 	}
 
 	for _, rawRule := range rawRuleList {
-		rule, err := parseRule(rawRule)
+		rule, err := ParseRule(rawRule)
 		if err != nil {
 			return nil, err
 		}
@@ -660,7 +660,8 @@ func parseFieldRule(msg json.RawMessage) (*router.RoutingRule, error) {
 	return rule, nil
 }
 
-func parseRule(msg json.RawMessage) (*router.RoutingRule, error) {
+// ParseRule builds one routing rule from its JSON configuration.
+func ParseRule(msg json.RawMessage) (*router.RoutingRule, error) {
 	rawRule := new(RouterRule)
 	err := json.Unmarshal(msg, rawRule)
 	if err != nil {

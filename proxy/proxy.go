@@ -745,8 +745,9 @@ func CopyRawConnIfExist(ctx context.Context, readerConn net.Conn, writerConn net
 				inTimer.SetTimeout(24 * time.Hour)
 			}
 			// todo: fix 修复xcore协议因为零拷贝流量统计延误的问题
+			limitReader := &io.LimitedReader{R: readerConn}
 			for {
-				limitReader := &io.LimitedReader{R: readerConn, N: 1 << 20}
+				limitReader.N = 1 << 22
 				w, err := tc.ReadFrom(limitReader)
 				if readCounter != nil {
 					readCounter.Add(w) // outbound stats
@@ -757,28 +758,24 @@ func CopyRawConnIfExist(ctx context.Context, readerConn net.Conn, writerConn net
 				if statWriter != nil {
 					statWriter.Counter.Add(w) // user stats
 				}
-				if err != nil && errors.Cause(err) != io.EOF {
+				if err != nil {
+					if errors.Cause(err) == io.EOF {
+						return nil
+					}
 					return err
 				}
-				// 底层reader返回eof表示读完
-				if errors.Cause(err) == io.EOF && limitReader.N > 0 {
-					break
+
+				// 防御：避免异常情况下 0,nil 自旋
+				if w <= 0 {
+					return nil
 				}
+
+				// 只有读满，才继续下一轮
+				if limitReader.N == 0 {
+					continue
+				}
+				return nil
 			}
-			/*w, err := tc.ReadFrom(readerConn)
-			if readCounter != nil {
-				readCounter.Add(w) // outbound stats
-			}
-			if writeCounter != nil {
-				writeCounter.Add(w) // inbound stats
-			}
-			if statWriter != nil {
-				statWriter.Counter.Add(w) // user stats
-			}
-			if err != nil && errors.Cause(err) != io.EOF {
-				return err
-			}*/
-			return nil
 		}
 		buffer, err := reader.ReadMultiBuffer()
 		if !buffer.IsEmpty() {

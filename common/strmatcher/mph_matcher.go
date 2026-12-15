@@ -114,7 +114,7 @@ func (g *MphMatcherGroup) BuildForIOS() {
 	// 1. 计数每个 level0 桶的大小
 	counts := make([]KeyIndex, len(g.Level0))
 	for _, hash := range *g.RuleMap {
-		n := KeyIndex(hash) & g.Level1Mask
+		n := KeyIndex(hash) & g.Level0Mask
 		counts[n]++
 	}
 

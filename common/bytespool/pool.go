@@ -8,28 +8,17 @@ func createAllocFunc(size int32) func() interface{} {
 	}
 }
 
-// The following parameters controls the size of buffer pools.
-// There are numPools pools. Starting from 2k size, the size of each pool is sizeMulti of the previous one.
-// Package buf is guaranteed to not use buffers larger than the largest pool.
-// Other packets may use larger buffers.
-const (
-	numPools  = 4
-	sizeMulti = 4
-)
+// Keep the upstream pool sizes and add an exact 4K class for memory-sensitive
+// tunnel readers. Without it, NewWithSize(4096) rounds up to 8K.
+var poolSize = [...]int32{2048, 4096, 8192, 32768, 131072}
 
-var (
-	pool     [numPools]sync.Pool
-	poolSize [numPools]int32
-)
+var pool [len(poolSize)]sync.Pool
 
 func init() {
-	size := int32(2048)
-	for i := 0; i < numPools; i++ {
+	for i, size := range poolSize {
 		pool[i] = sync.Pool{
 			New: createAllocFunc(size),
 		}
-		poolSize[i] = size
-		size *= sizeMulti
 	}
 }
 
@@ -63,8 +52,8 @@ func Alloc(size int32) []byte {
 func Free(b []byte) {
 	size := int32(cap(b))
 	b = b[0:cap(b)]
-	for i := numPools - 1; i >= 0; i-- {
-		if size >= poolSize[i] {
+	for i, pooledSize := range poolSize {
+		if size == pooledSize {
 			pool[i].Put(b)
 			return
 		}

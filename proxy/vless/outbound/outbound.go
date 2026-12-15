@@ -247,11 +247,12 @@ func (h *Handler) Process(ctx context.Context, link *transport.Link, dialer inte
 	}
 
 	request := &protocol.RequestHeader{
-		Version: encoding.Version,
-		User:    rec.User,
-		Command: command,
-		Address: target.Address,
-		Port:    target.Port,
+		Version:  encoding.Version,
+		User:     rec.User,
+		Command:  command,
+		Address:  target.Address,
+		Port:     target.Port,
+		ClientId: clientId,
 	}
 
 	account := request.User.Account.(*vless.MemoryAccount)

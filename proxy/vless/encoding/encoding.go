@@ -40,10 +40,9 @@ func EncodeRequestHeader(writer io.Writer, request *protocol.RequestHeader, requ
 		return errors.New("failed to write request user id").Base(err)
 	}
 
-	//todo： add client id
-	idBuf := make([]byte, 8)
-	binary.LittleEndian.PutUint64(idBuf, request.ClientId)
-	if _, err := buffer.Write(idBuf); err != nil {
+	var idBuf [8]byte
+	binary.LittleEndian.PutUint64(idBuf[:], request.ClientId)
+	if _, err := buffer.Write(idBuf[:]); err != nil {
 		return errors.New("failed to write request client id").Base(err)
 	}
 
@@ -104,23 +103,15 @@ func DecodeRequestHeader(isfb bool, first *buf.Buffer, reader io.Reader, validat
 			return nil, nil, nil, isfb, errors.New("invalid request user id: " + u.String())
 		}
 
-		//todo: decode request client id
-		// var clientId = make([]byte, 8)
-		// if isfb {
-		// 	copy(clientId[:], first.BytesRange(17, 25))
-		// } else {
-		// 	buffer.Clear()
-		// 	if _, err := buffer.ReadFullFrom(reader, 8); err != nil {
-		// 		return nil, nil, nil, false, errors.New("failed to read request client id").Base(err)
-		// 	}
-		// 	copy(clientId[:], buffer.Bytes())
-		// }
-		// request.ClientId = binary.LittleEndian.Uint64(clientId)
-
 		if isfb {
-			//todo: advance the client id part
-			first.Advance(17 + 8)
+			first.Advance(17)
 		}
+		// The client ID can span the first buffer and the next read.
+		var clientID [8]byte
+		if _, err := io.ReadFull(reader, clientID[:]); err != nil {
+			return nil, nil, nil, false, errors.New("failed to read request client id").Base(err)
+		}
+		request.ClientId = binary.LittleEndian.Uint64(clientID[:])
 
 		requestAddons, err := DecodeHeaderAddons(&buffer, reader)
 		if err != nil {
