@@ -280,6 +280,11 @@ func (g *MphMatcherGroup) Lookup(h uint32, s string) bool {
 	return s == g.Rules[KeyIndex(n)]
 }
 
+// MatchAny implements geodata.DomainMatcher for embedded routing rules.
+func (g *MphMatcherGroup) MatchAny(pattern string) bool {
+	return len(g.Match(pattern)) != 0
+}
+
 // Match implements IndexMatcher.Match.
 func (g *MphMatcherGroup) Match(pattern string) []uint32 {
 	result := []uint32{}

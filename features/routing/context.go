@@ -50,6 +50,6 @@ type Context interface {
 	// GetSkipDNSResolve returns a flag switch for weather skip dns resolve during route pick.
 	GetSkipDNSResolve() bool
 
-	// GetFilterRuleTags //todo: edit for x to filter rule tags
+	// GetFilterRuleTags returns the allowed rule tags. An empty list allows all rules.
 	GetFilterRuleTags() []string
 }

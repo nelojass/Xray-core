@@ -35,3 +35,22 @@ func TestUplinkClientID(t *testing.T) {
 		}
 	}
 }
+
+func TestDownlinkClientID(t *testing.T) {
+	manager, err := stats.NewManager(context.Background(), &stats.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, override := range []bool{false, true} {
+		stat := &dispatcher.SizeStatWriter{Writer: buf.Discard}
+		var writer buf.Writer = stat
+		if override {
+			writer = &buf.EndpointOverrideWriter{Writer: writer}
+		}
+		dispatcher.SetClientDownlinkCounter(writer, manager, 42)
+		want := manager.GetCounter("user>>>42>>>traffic>>>downlink")
+		if want == nil || stat.Counter != want {
+			t.Fatalf("unexpected downlink counter with endpoint override %v", override)
+		}
+	}
+}

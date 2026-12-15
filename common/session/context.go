@@ -26,8 +26,21 @@ const (
 	fullHandlerKey            ctx.SessionKey = 10 // outbound gets full handler
 	mitmAlpn11Key             ctx.SessionKey = 11 // used by TLS dialer
 	mitmServerNameKey         ctx.SessionKey = 12 // used by TLS dialer
-	clientIdKey               ctx.SessionKey = 13 //todo: add client id to context
+
+	streamSettingsKey ctx.SessionKey = 13
 )
+
+// Keep client IDs independent of upstream's numbered session keys.
+type clientIDKey struct{}
+
+func ClientIdFromContext(ctx context.Context) uint64 {
+	id, _ := ctx.Value(clientIDKey{}).(uint64)
+	return id
+}
+
+func ClientIdWithContext(ctx context.Context, clientId uint64) context.Context {
+	return context.WithValue(ctx, clientIDKey{}, clientId)
+}
 
 func ContextWithInbound(ctx context.Context, inbound *Inbound) context.Context {
 	return context.WithValue(ctx, inboundSessionKey, inbound)
@@ -56,18 +69,6 @@ func SubContextFromMuxInbound(ctx context.Context) context.Context {
 		}
 	}
 	return ContextWithContent(ContextWithOutbounds(ctx, newOutbounds), &newContent)
-}
-
-// todo: fetch client id
-func ClientIdFromContext(ctx context.Context) uint64 {
-	if clientId, ok := ctx.Value(clientIdKey).(uint64); ok {
-		return clientId
-	}
-	return 0
-}
-
-func ClientIdWithContext(ctx context.Context, clientId uint64) context.Context {
-	return context.WithValue(ctx, clientIdKey, clientId)
 }
 
 func OutboundsFromContext(ctx context.Context) []*Outbound {
@@ -204,4 +205,12 @@ func MitmServerNameFromContext(ctx context.Context) string {
 		return val
 	}
 	return ""
+}
+
+func ContextWithStreamSettings(ctx context.Context, streamSettings any) context.Context {
+	return context.WithValue(ctx, streamSettingsKey, streamSettings)
+}
+
+func StreamSettingsFromContext(ctx context.Context) any {
+	return ctx.Value(streamSettingsKey)
 }

@@ -44,7 +44,6 @@ func (c routingContext) GetRuleTag() string {
 	return ""
 }
 
-// todo:
 func (c routingContext) GetFilterRuleTags() []string {
 	return nil
 }

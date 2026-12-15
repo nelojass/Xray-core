@@ -35,7 +35,6 @@ func (ctx *Context) GetSourceIPs() []net.IP {
 	}
 
 	return nil
-
 }
 
 // GetSourcePort implements routing.Context.
@@ -153,24 +152,16 @@ func (ctx *Context) GetSkipDNSResolve() bool {
 	return ctx.Content.SkipDNSResolve
 }
 
-// todo:
 func (ctx *Context) GetFilterRuleTags() []string {
 	return ctx.FilterRuleTags
 }
 
 // AsRoutingContext creates a context from context.context with session info.
 func AsRoutingContext(ctx context.Context) routing.Context {
-	outbounds := session.OutboundsFromContext(ctx)
-	ob := outbounds[len(outbounds)-1]
-	return &Context{
-		Inbound:  session.InboundFromContext(ctx),
-		Outbound: ob,
-		Content:  session.ContentFromContext(ctx),
-	}
+	return AsRoutingContextWithTags(ctx, nil)
 }
 
-// todo:
-// AsRoutingContextWithTags creates a context from context.context with session info.
+// AsRoutingContextWithTags limits routing to the supplied rule tags when nonempty.
 func AsRoutingContextWithTags(ctx context.Context, tags []string) routing.Context {
 	outbounds := session.OutboundsFromContext(ctx)
 	ob := outbounds[len(outbounds)-1]

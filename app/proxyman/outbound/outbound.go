@@ -9,6 +9,7 @@ import (
 	"github.com/xtls/xray-core/app/proxyman"
 	"github.com/xtls/xray-core/common"
 	"github.com/xtls/xray-core/common/errors"
+	"github.com/xtls/xray-core/core"
 	"github.com/xtls/xray-core/features/outbound"
 )
 
@@ -190,8 +191,11 @@ func init() {
 	common.Must(common.RegisterConfig((*proxyman.OutboundConfig)(nil), func(ctx context.Context, config interface{}) (interface{}, error) {
 		return New(ctx, config.(*proxyman.OutboundConfig))
 	}))
-	// common.Must(common.RegisterConfig((*core.OutboundHandlerConfig)(nil), func(ctx context.Context, config interface{}) (interface{}, error) {
-	// 	return NewHandler(ctx, config.(*core.OutboundHandlerConfig))
-	// }))
-	//todo: 将NewHandler的注册放到forward中，防止依赖倒置
+	common.Must(common.RegisterDefaultConfig((*core.OutboundHandlerConfig)(nil), func(ctx context.Context, config interface{}) (interface{}, error) {
+		cfg := config.(*core.OutboundHandlerConfig)
+		if cfg.ForwardSettings != nil {
+			return nil, errors.New("forward_settings requires an application-provided outbound handler")
+		}
+		return NewHandler(ctx, cfg)
+	}))
 }
